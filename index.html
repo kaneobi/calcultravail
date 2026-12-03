@@ -837,7 +837,16 @@ function updateWall(){
  <p class="muted">${f(r.area)} m² × ${wallInputs.width==='27'?'165':'110'} L/m².</p>
  ${row('Béton de fondation',r.concreteFoundation===null?'Dimensions à renseigner':f(r.concreteFoundation)+' m³')}
  ${r.concreteTotal===null?'':row('Béton total',f(r.concreteTotal)+' m³')}
- <p class="muted">Volumes théoriques sans marge de commande. Les 20 cm d’ancrage des verticaux sont ajoutés à leur longueur.</p>`;
+ <p class="muted">Volumes théoriques sans marge de commande. Les 20 cm d’ancrage des verticaux sont ajoutés à leur longueur.</p>
+ <section aria-label="Résumé simplifié" style="margin-top:20px;padding:15px;background:#e8f0ff;border-radius:14px"><h3>Résumé simplifié</h3>
+ ${row("Blocs de "+wallInputs.width+" cm",r.blocks+" blocs")}
+ ${row("Armatures de fondation · 6 m",r.foundationUnits+" unités")}
+ ${row("Barres Ø 8 mm · 6 m",r.horizontalBars+" barres")}
+ ${row("Barres Ø "+wallInputs.diameter+" mm · 6 m",r.verticalBars===null?"À déterminer (raccords nécessaires)":r.verticalBars+" barres")}
+ ${row("Béton du mur",f(r.concreteWall)+" m³")}
+ ${row("Béton de fondation",r.concreteFoundation===null?"Dimensions à renseigner":f(r.concreteFoundation)+" m³")}
+ ${row("Béton total",r.concreteTotal===null?"Fondation à compléter":f(r.concreteTotal)+" m³")}
+ <p class="muted">Quantités sans marge de casse ni surplus de béton.</p></section>`;
 }
 
 init();
