@@ -794,7 +794,7 @@ async function deleteDayPhoto(box,path){
 }
 
 // Quantités pour un mur droit, selon les règles de chantier saisies.
-let wallInputs={length:'',height:'',width:'20',foundationWidth:'',foundationDepth:'',horizontal:'2',diameter:'10',spacing:'50',vertical:'1'};
+let wallInputs={length:'',height:'',width:'20',foundationWidth:'',foundationDepth:'',horizontal:'1',diameter:'10',spacing:'100',vertical:'1'};
 function wallCeil(n){return Math.ceil(n-1e-9)}
 function calculateWall(v){
  const L=Number(v.length),H=Number(v.height),fw=Number(v.foundationWidth),fd=Number(v.foundationDepth);
@@ -838,7 +838,9 @@ function updateWall(){
  ${row('Béton de fondation',r.concreteFoundation===null?'Dimensions à renseigner':f(r.concreteFoundation)+' m³')}
  ${r.concreteTotal===null?'':row('Béton total',f(r.concreteTotal)+' m³')}
  <p class="muted">Volumes théoriques sans marge de commande. Les 20 cm d’ancrage des verticaux sont ajoutés à leur longueur.</p>
- <section aria-label="Résumé simplifié" style="margin-top:20px;padding:15px;background:#e8f0ff;border-radius:14px"><h3>Résumé simplifié</h3>
+ <section aria-label="Résumé" style="margin-top:20px;padding:15px;background:#e8f0ff;border-radius:14px"><h3>Résumé</h3>
+ ${row("Longueur du mur",f(r.L)+" m")}
+ ${row("Hauteur du mur réalisée",f(r.builtHeight)+" m")}
  ${row("Blocs de "+wallInputs.width+" cm",r.blocks+" blocs")}
  ${row("Armatures de fondation · 6 m",r.foundationUnits+" unités")}
  ${row("Barres Ø 8 mm · 6 m",r.horizontalBars+" barres")}
@@ -846,7 +848,7 @@ function updateWall(){
  ${row("Béton du mur",f(r.concreteWall)+" m³")}
  ${row("Béton de fondation",r.concreteFoundation===null?"Dimensions à renseigner":f(r.concreteFoundation)+" m³")}
  ${row("Béton total",r.concreteTotal===null?"Fondation à compléter":f(r.concreteTotal)+" m³")}
- <p class="muted">Quantités sans marge de casse ni surplus de béton.</p></section>`;
+ </section>`;
 }
 
 init();
