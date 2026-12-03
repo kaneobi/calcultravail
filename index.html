@@ -178,8 +178,8 @@ function renderLogin(){document.getElementById('userArea').innerHTML='';document
 async function login(){let ident=document.getElementById('loginEmail').value.trim().toLowerCase(),pass=document.getElementById('loginPass').value;const m=document.getElementById('loginMsg');m.textContent='Connexion…';const email=ident.includes('@')?ident:(ident+'@calcultravail.local');const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)m.textContent='Connexion impossible : '+error.message}
 async function logout(){await sb.auth.signOut()}
 
-function render(){if(!session)return renderLogin();setCount();if(currentPage==='today')renderToday();if(currentPage==='history')renderHistory();if(currentPage==='share')renderShare();if(currentPage==='rates')renderRates();if(currentPage==='sites')renderSites();if(currentPage==='search')renderSearch();if(currentPage==='users')renderUsers();if(currentPage==='planning')renderPlanning();if(currentPage==='revenue')renderRevenue();if(currentPage==='supplies')renderSupplies()}
-function nav(){const link=(page,label)=>`<button type="button" class="nav-link ${currentPage===page?'active':''}" data-page="${page}" onclick="show('${page}')">${label}</button>`;return `<nav class="mainnav" aria-label="Navigation"><details class="hamburger-menu"><summary aria-label="Ouvrir le menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr-only">Menu</span></summary><div class="nav-dropdown">${link('today','Aujourd’hui')}${link('history','Historique')}${link('share','Partager')}${link('search','Recherche')}${link('planning','Planning')}${isAdmin?`${link('revenue','Bilan')}${link('rates','Tarifs')}${link('supplies','Fournitures')}${link('sites','Chantiers')}${link('users','Utilisateurs')}`:''}</div></details></nav>`}
+function render(){if(!session)return renderLogin();setCount();if(currentPage==='today')renderToday();if(currentPage==='history')renderHistory();if(currentPage==='share')renderShare();if(currentPage==='rates')renderRates();if(currentPage==='sites')renderSites();if(currentPage==='search')renderSearch();if(currentPage==='users')renderUsers();if(currentPage==='planning')renderPlanning();if(currentPage==='revenue')renderRevenue();if(currentPage==='supplies')renderSupplies();if(currentPage==='wall')renderWall()}
+function nav(){const link=(page,label)=>`<button type="button" class="nav-link ${currentPage===page?'active':''}" data-page="${page}" onclick="show('${page}')">${label}</button>`;return `<nav class="mainnav" aria-label="Navigation"><details class="hamburger-menu"><summary aria-label="Ouvrir le menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr-only">Menu</span></summary><div class="nav-dropdown">${link('today','Aujourd’hui')}${link('history','Historique')}${link('share','Partager')}${link('search','Recherche')}${link('planning','Planning et attachement')}${link('wall','Calcul mur soutènement')}${isAdmin?`${link('revenue','Bilan')}${link('rates','Tarifs')}${link('supplies','Fournitures')}${link('sites','Chantiers')}${link('users','Utilisateurs')}`:''}</div></details></nav>`}
 function renderToday(){
  const day=days[currentDate]; if(day&&!lines.length&&(isAdmin||day.lines.every(l=>l.user_id===session.user.id)))lines=day.lines.map(x=>({...x}));
  const editingExisting=!isAdmin && !!day && lines.length>0;
@@ -535,7 +535,7 @@ function runStats(){
 let planningBusy=false, planningLoad=0;
 async function renderPlanning(){
  const version=++planningLoad,uid=session?.user?.id;
- document.getElementById('app').innerHTML=nav()+'<main><div class="card"><h2>📁 Planning</h2><p class="muted">Photos et captures partagées avec tous les utilisateurs.</p>'+(isAdmin?'<label for="planningFiles">Ajouter des images (JPEG, PNG, WebP · 10 Mo maximum)</label><input id="planningFiles" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange="uploadPlanning(this)">':'')+'<button class="btn light" style="margin-top:12px" onclick="renderPlanning()">Actualiser</button><p id="planningStatus" role="status"></p></div><div id="planningGallery" class="grid2"><div class="empty">Chargement…</div></div></main>';
+ document.getElementById('app').innerHTML=nav()+'<main><div class="card"><h2>📁 Planning et attachement</h2><p class="muted">Photos et captures partagées avec tous les utilisateurs.</p>'+(isAdmin?'<label for="planningFiles">Ajouter des images (JPEG, PNG, WebP · 10 Mo maximum)</label><input id="planningFiles" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange="uploadPlanning(this)">':'')+'<button class="btn light" style="margin-top:12px" onclick="renderPlanning()">Actualiser</button><p id="planningStatus" role="status"></p></div><div id="planningGallery" class="grid2"><div class="empty">Chargement…</div></div></main>';
  const box=document.getElementById('planningGallery');
  try{
  if(!navigator.onLine)throw Error('Connexion Internet nécessaire pour consulter le planning.');
@@ -791,6 +791,53 @@ async function deleteDayPhoto(box,path){
    if(!data?.length)return 'La photo a déjà été supprimée ou tu n’as pas les droits nécessaires.';
    return 'Photo supprimée.';
  });
+}
+
+// Quantités pour un mur droit, selon les règles de chantier saisies.
+let wallInputs={length:'',height:'',width:'20',foundationWidth:'',foundationDepth:'',horizontal:'2',diameter:'10',spacing:'50',vertical:'1'};
+function wallCeil(n){return Math.ceil(n-1e-9)}
+function calculateWall(v){
+ const L=Number(v.length),H=Number(v.height),fw=Number(v.foundationWidth),fd=Number(v.foundationDepth);
+ if(!Number.isFinite(L)||!Number.isFinite(H)||L<=0||H<=0||L>10000||H>100)return {error:'Saisis une longueur et une hauteur positives (maximum : 10 000 m et 100 m).'};
+ if(!['20','27'].includes(String(v.width))||!['1','2'].includes(String(v.horizontal))||!['10','12'].includes(String(v.diameter))||!['25','50','100'].includes(String(v.spacing))||!['1','2'].includes(String(v.vertical)))return {error:'Choisis les options proposées.'};
+ if((v.foundationWidth!==''||v.foundationDepth!=='')&&(!Number.isFinite(fw)||!Number.isFinite(fd)||fw<=0||fd<=0))return {error:'Renseigne la largeur et l’épaisseur de fondation, toutes deux positives, ou laisse les deux vides.'};
+ const rows=wallCeil(H/.2),builtHeight=rows*.2,perRow=wallCeil(L/.5),area=L*builtHeight;
+ const foundationUnits=Math.max(1,wallCeil((L-.3)/5.7));
+ const perRun=Math.max(1,wallCeil((L-.5)/5.5)),runs=rows*Number(v.horizontal);
+ const horizontalLength=runs*(L+(perRun-1)*.5);
+ const positions=wallCeil(L/(Number(v.spacing)/100))+1,verticalPieces=positions*Number(v.vertical),pieceLength=builtHeight+.2;
+ const cutsPerBar=Math.floor((6+1e-9)/pieceLength),verticalBars=cutsPerBar?wallCeil(verticalPieces/cutsPerBar):null;
+ const concreteWall=area*(v.width==='27'?.165:.110),concreteFoundation=fw>0&&fd>0?L*fw*fd:null;
+ return {L,H,rows,builtHeight,perRow,blocks:rows*perRow,area,foundationUnits,foundationPurchased:foundationUnits*6,foundationInstalled:L+(foundationUnits-1)*.3,runs,perRun,horizontalBars:runs*perRun,horizontalLength,positions,verticalPieces,pieceLength,cutsPerBar,verticalBars,verticalLength:verticalPieces*pieceLength,concreteWall,concreteFoundation,concreteTotal:concreteFoundation===null?null:concreteWall+concreteFoundation};
+}
+function renderWall(){
+ const input=(key,label,step)=>`<div><label for="wall-${key}">${label}</label><input id="wall-${key}" data-wall="${key}" type="number" inputmode="decimal" min="0" step="${step}" value="${esc(wallInputs[key])}"></div>`;
+ const select=(key,label,options)=>`<div><label for="wall-${key}">${label}</label><select id="wall-${key}" data-wall="${key}">${options.map(([value,text])=>`<option value="${value}" ${wallInputs[key]===value?'selected':''}>${text}</option>`).join('')}</select></div>`;
+ document.getElementById('app').innerHTML=nav()+`<main><div class="card"><h2>Calcul mur soutènement</h2><p class="muted">Quantités pour un mur droit, hors ouvertures, angles et marge de casse. Le ferraillage est choisi par l’utilisateur : ce calcul ne vérifie pas la stabilité du mur.</p><div class="grid2">${input('length','Longueur du mur (m)','.01')}${input('height','Hauteur souhaitée du mur (m)', '.2')}${select('width','Largeur des blocs',[['20','20 cm · 110 L/m²'],['27','27 cm · 165 L/m²']])}</div><p class="muted">Blocs de 50 cm de long × 20 cm de haut. La hauteur est arrondie au rang supérieur.</p></div>
+ <div class="card"><h3>Fondation</h3><div class="grid2">${input('foundationWidth','Largeur de la fondation (m)', '.01')}${input('foundationDepth','Épaisseur de la fondation (m)', '.01')}</div><p class="muted">Dimensions facultatives pour le béton. Longueur de fondation = longueur du mur. Armatures de 6 m, avec 30 cm de recouvrement.</p></div>
+ <div class="card"><h3>Aciers du mur</h3><div class="grid2">${select('horizontal','Horizontaux Ø 8 mm par rang',[['1','1 barre'],['2','2 barres']])}${select('diameter','Diamètre des verticaux',[['10','Ø 10 mm'],['12','Ø 12 mm']])}${select('spacing','Espacement maximal des implantations',[['25','25 cm'],['50','50 cm'],['100','1 m']])}${select('vertical','Verticaux par implantation',[['1','1 barre'],['2','2 barres']])}</div><p class="muted">Achat en barres de 6 m. Recouvrement horizontal : 50 cm. Verticaux : hauteur réalisée + 20 cm dans la fondation, avec une implantation à chaque extrémité.</p></div><div id="wall-result" class="card" aria-live="polite"></div></main>`;
+ document.querySelectorAll('[data-wall]').forEach(el=>el.addEventListener('input',()=>{wallInputs[el.dataset.wall]=el.value;updateWall()}));updateWall();
+}
+function updateWall(){
+ const r=calculateWall(wallInputs),box=document.getElementById('wall-result');
+ if(r.error){box.textContent=r.error;return}
+ const f=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:3});
+ const row=(name,value)=>`<div class="item"><span>${name}</span><strong>${value}</strong></div>`;
+ box.innerHTML=`<h3>Quantités à prévoir</h3><p>${f(r.L)} m × <strong>${f(r.builtHeight)} m</strong> réalisés · ${r.rows} rang(s) · ${f(r.area)} m².</p>${Math.abs(r.builtHeight-r.H)>1e-8?'<p class="credit">Hauteur arrondie au rang supérieur de 20 cm.</p>':''}
+ ${row('Blocs de '+wallInputs.width+' cm',r.blocks+' blocs')}
+ <p class="muted">${r.perRow} bloc(s) par rang × ${r.rows} rang(s), arrondi par rang, sans réemploi des coupes ni marge de casse.</p>
+ ${row('Armatures de fondation de 6 m',r.foundationUnits+' unités · '+f(r.foundationPurchased)+' m achetés')}
+ <p class="muted">${f(r.L)} m + ${r.foundationUnits-1} recouvrement(s) × 0,30 m = ${f(r.foundationInstalled)} m à poser avant coupe de l’excédent.</p>
+ ${row('Horizontaux Ø 8 mm de 6 m',r.horizontalBars+' barres')}
+ <p class="muted">${r.runs} ligne(s) × ${r.perRun} barre(s). ${f(r.horizontalLength)} m à poser, recouvrements compris ; ${f(r.horizontalBars*6)} m achetés. Achat calculé ligne par ligne sans réemploi des chutes entre lignes.</p>
+ ${row('Verticaux Ø '+wallInputs.diameter+' mm',r.verticalPieces+' morceaux de '+f(r.pieceLength)+' m')}
+ <p class="muted">${r.positions} implantations × ${wallInputs.vertical} barre(s). Espacement maximal ${wallInputs.spacing} cm, dernière travée raccourcie si nécessaire. ${f(r.verticalLength)} m utiles au total.</p>
+ ${r.verticalBars===null?'<p class="credit">Chaque vertical dépasse 6 m. Nombre de barres à acheter non calculé : il faut définir les raccords verticaux et leurs recouvrements.</p>':row('Barres de 6 m Ø '+wallInputs.diameter+' mm à acheter',r.verticalBars+' barres')+'<p class="muted">'+r.cutsPerBar+' morceau(x) de '+f(r.pieceLength)+' m par barre de 6 m, sans raccord vertical. Coupes théoriques hors trait de coupe.</p>'}
+ ${row('Béton de remplissage du mur',f(r.concreteWall)+' m³')}
+ <p class="muted">${f(r.area)} m² × ${wallInputs.width==='27'?'165':'110'} L/m².</p>
+ ${row('Béton de fondation',r.concreteFoundation===null?'Dimensions à renseigner':f(r.concreteFoundation)+' m³')}
+ ${r.concreteTotal===null?'':row('Béton total',f(r.concreteTotal)+' m³')}
+ <p class="muted">Volumes théoriques sans marge de commande. Les 20 cm d’ancrage des verticaux sont ajoutés à leur longueur.</p>`;
 }
 
 init();
